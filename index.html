@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>五地天氣</title>
+<style>
+  :root{color-scheme:light dark;--bg:#f4f7fb;--card:#fff;--text:#17202b;--muted:#667085;--line:#dbe3ee;--accent:#1677ff;--rain:#00a6a6}
+  @media(prefers-color-scheme:dark){:root{--bg:#0d1420;--card:#16202f;--text:#edf3fb;--muted:#a7b4c6;--line:#2a3a50;--accent:#5aa2ff;--rain:#2dd4bf}}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif}
+  main{max-width:1180px;margin:auto;padding:24px 16px 48px}header{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+  h1{margin:0;font-size:clamp(28px,5vw,44px)}.sub{color:var(--muted);margin-top:6px}
+  button{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:9px 16px;cursor:pointer;font-size:15px}
+  button.active{background:var(--accent);border-color:var(--accent);color:#fff}.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+  .place{font-weight:700;font-size:19px}.temp{font-size:44px;font-weight:750;margin:10px 0 2px}.meta{color:var(--muted);line-height:1.65}
+  section{margin-top:22px}h2{font-size:21px}canvas{width:100%;height:320px;display:block;background:var(--card);border:1px solid var(--line);border-radius:18px}
+  .days{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px}.day{text-align:center}.day b{display:block;margin-bottom:8px}
+  .error{color:#d92d20}.small{font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>五地天氣</h1><div class="sub">信義區・中和・土城・泰山・板橋，開啟時即時更新</div></div>
+    <button id="refresh" type="button">重新整理</button>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="地點"></nav>
+  <div id="status" class="sub">正在取得最新天氣…</div>
+  <div class="grid" id="cards"></div>
+  <section><h2 id="chartTitle">未來 24 小時</h2><canvas id="chart" width="1100" height="320"></canvas>
+  <p class="small">藍線：氣溫（°C）；綠線：降雨機率（%）</p></section>
+  <section><h2>未來 7 天</h2><div class="days" id="days"></div></section>
+  <p class="small">資料來源：<a href="https://open-meteo.com/">Open-Meteo</a>（CC BY 4.0）</p>
+</main>
+<script>
+const PLACES=[
+ {name:"臺北市信義區",lat:25.0330,lon:121.5654},
+ {name:"新北市中和區",lat:24.9990,lon:121.4990},
+ {name:"新北市土城區",lat:24.9730,lon:121.4440},
+ {name:"新北市泰山區",lat:25.0580,lon:121.4230},
+ {name:"新北市板橋區",lat:25.0140,lon:121.4670}
+];
+let data=[],selected=-1;
+const $=id=>document.getElementById(id);
+function weatherText(code){
+ if(code===0)return"晴朗"; if([1,2].includes(code))return"晴時多雲"; if(code===3)return"陰天";
+ if([45,48].includes(code))return"有霧"; if([51,53,55,56,57].includes(code))return"毛毛雨";
+ if([61,63,65,66,67,80,81,82].includes(code))return"下雨"; if([71,73,75,77,85,86].includes(code))return"下雪";
+ if([95,96,99].includes(code))return"雷雨"; return"天氣變化中";
+}
+async function load(){
+ $("status").textContent="正在取得最新天氣…"; $("status").className="sub";
+ try{
+  data=await Promise.all(PLACES.map(async p=>{
+   const u=new URL("https://api.open-meteo.com/v1/forecast");
+   u.search=new URLSearchParams({latitude:p.lat,longitude:p.lon,timezone:"Asia/Taipei",
+    current:"temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m",
+    hourly:"temperature_2m,precipitation_probability",daily:"weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+    forecast_days:"7"}).toString();
+   const r=await fetch(u); if(!r.ok)throw new Error("HTTP "+r.status); return {...p,forecast:await r.json()};
+  }));
+  render();
+  $("status").textContent="更新時間："+new Date().toLocaleString("zh-TW",{timeZone:"Asia/Taipei"});
+ }catch(e){$("status").textContent="目前無法取得天氣資料，請稍後重新整理。";$("status").className="error";}
+}
+function render(){
+ $("tabs").innerHTML=["全部",...PLACES.map(p=>p.name)].map((n,i)=>
+  `<button type="button" data-i="${i-1}" class="${selected===i-1?"active":""}">${n}</button>`).join("");
+ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{selected=+b.dataset.i;render();});
+ const shown=selected<0?data:[data[selected]];
+ $("cards").innerHTML=shown.map(d=>{const c=d.forecast.current;return `<article class="card">
+   <div class="place">${d.name}</div><div class="temp">${Math.round(c.temperature_2m)}°C</div>
+   <div>${weatherText(c.weather_code)}</div><div class="meta">體感 ${Math.round(c.apparent_temperature)}°C<br>
+   濕度 ${c.relative_humidity_2m}%・風速 ${c.wind_speed_10m} km/h</div></article>`;}).join("");
+ const focus=selected<0?data[0]:data[selected];
+ $("chartTitle").textContent=focus.name+"｜未來 24 小時";
+ drawChart(focus);
+ const daily=focus.forecast.daily;
+ $("days").innerHTML=daily.time.map((t,i)=>`<article class="card day"><b>${new Date(t+"T00:00:00+08:00").toLocaleDateString("zh-TW",{weekday:"short",month:"numeric",day:"numeric"})}</b>
+  ${weatherText(daily.weather_code[i])}<br>${Math.round(daily.temperature_2m_min[i])}–${Math.round(daily.temperature_2m_max[i])}°C<br>
+  <span class="meta">降雨 ${daily.precipitation_probability_max[i]??0}%</span></article>`).join("");
+}
+function drawChart(d){
+ const cv=$("chart"),ctx=cv.getContext("2d"),W=cv.width,H=cv.height,pad=48;
+ ctx.clearRect(0,0,W,H);
+ const now=Date.now(),h=d.forecast.hourly;
+ let start=h.time.findIndex(t=>new Date(t+":00+08:00").getTime()>=now); if(start<0)start=0;
+ const temps=h.temperature_2m.slice(start,start+24),rains=h.precipitation_probability.slice(start,start+24),times=h.time.slice(start,start+24);
+ const min=Math.floor(Math.min(...temps)-2),max=Math.ceil(Math.max(...temps)+2);
+ const x=i=>pad+i*(W-pad*2)/Math.max(1,temps.length-1), yT=v=>H-pad-(v-min)*(H-pad*2)/(max-min), yR=v=>H-pad-v/100*(H-pad*2);
+ ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue("--line");ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue("--muted");ctx.font="14px system-ui";
+ for(let i=0;i<=4;i++){const y=pad+i*(H-pad*2)/4;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.stroke();}
+ const line=(vals,y,color)=>{ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();vals.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.stroke();};
+ line(temps,yT,"#1677ff"); line(rains.map(v=>v??0),yR,"#00a6a6");
+ times.forEach((t,i)=>{if(i%4===0)ctx.fillText(t.slice(11,16),x(i)-16,H-16);});
+ ctx.fillText(max+"°C",8,pad);ctx.fillText(min+"°C",8,H-pad);ctx.fillText("100%",W-pad+6,pad);
+}
+$("refresh").onclick=load; load();
+</script>
+</body>
+</html>

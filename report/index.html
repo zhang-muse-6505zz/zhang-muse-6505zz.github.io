@@ -126,7 +126,7 @@ footer{color:#e0e7ff;text-align:center;font-size:.9em;padding:8px}
 <div id="history"></div>
 </section>
 
-<footer>公開版工具：本頁只產生指令，不會上傳你的資料，也不會直接產生報告檔案。</footer>
+<footer>公開版工具：本頁只產生指令，不會直接產生報告檔案；只記錄瀏覽次數，不存個人資料。<br>累計瀏覽 <b id="views">…</b> 次（兩站合計）</footer>
 </div>
 
 <script>
@@ -221,6 +221,9 @@ $("clearBtn").addEventListener("click",()=>{
   refresh();$("topic").focus();
 });
 renderHist();
+fetch("https://report.zhang-muse-6505zz.workers.dev/api/views",{method:"POST"})
+  .then(r=>r.json()).then(d=>{$("views").textContent=d.views.toLocaleString("zh-TW")})
+  .catch(()=>{$("views").textContent="—"});
 </script>
 </body>
 </html>

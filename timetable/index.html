@@ -116,6 +116,15 @@
   .note { color: #455a6b; font-size: 18px; }
   #summary { font-size: 22px; font-weight: 700; text-align: center; margin-top: 14px; }
   footer { text-align: center; color: #607d8b; font-size: 16px; padding: 0 16px 30px; }
+  .overview-wrap { overflow-x: auto; }
+  table.overview { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 19px; line-height: 1.45; }
+  table.overview th, table.overview td { border: 1px solid #b0bec5; padding: 10px 8px; text-align: center; }
+  table.overview thead th { background: #eceff1; font-size: 22px; }
+  table.overview td.period { font-weight: 700; white-space: nowrap; }
+  table.overview td.period span { display: block; font-size: 15px; font-weight: 400; color: #607d8b; }
+  table.overview td.course { background: #e3f2fd; font-weight: 700; }
+  table.overview td.course small { display: block; font-weight: 400; color: #455a6b; }
+  table.overview td.empty { color: #b0bec5; }
 </style>
 </head>
 <body>
@@ -153,6 +162,66 @@
       <button type="button" data-grade="4" aria-pressed="true">4 年級</button>
     </div>
     <div id="summary"></div>
+  </section>
+
+  <section id="overview">
+    <h2>下學期總覽圖</h2>
+    <p class="note" style="margin-top:0;">115 學年第二學期，上方 4 年級、2 年級、1 年級，左方節次。只列有課的節次，3 年級未列入。</p>
+    <div class="overview-wrap">
+    <table class="overview">
+      <thead>
+        <tr><th>節次</th><th>4 年級</th><th>2 年級</th><th>1 年級</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="period">第4節<span>10:50–11:35</span></td>
+          <td class="empty">—</td><td class="empty">—</td>
+          <td class="course" rowspan="3">週六 高階程式語言<small>D203</small></td>
+        </tr>
+        <tr>
+          <td class="period">第5節<span>11:35–12:20</span></td>
+          <td class="empty">—</td><td class="empty">—</td>
+        </tr>
+        <tr>
+          <td class="period">第6節<span>12:40–13:25</span></td>
+          <td class="empty">—</td><td class="empty">—</td>
+        </tr>
+        <tr>
+          <td class="period">第7節<span>13:25–14:10</span></td>
+          <td class="empty">—</td>
+          <td class="course" rowspan="2">週六 職場英文<small>J603</small></td>
+          <td class="course" rowspan="2">週六 運動與休閒</td>
+        </tr>
+        <tr>
+          <td class="period">第8節<span>14:15–15:00</span></td>
+          <td class="course" rowspan="3">週六 行動通訊實務<small>E207</small></td>
+        </tr>
+        <tr>
+          <td class="period">第9節<span>15:00–15:45</span></td>
+          <td class="course" rowspan="2">週六 邏輯運算思維<small>D203</small></td>
+          <td class="course" rowspan="2">週六 中文閱讀賞析<small>J501</small></td>
+        </tr>
+        <tr>
+          <td class="period">第10節<span>15:50–16:35</span></td>
+        </tr>
+        <tr>
+          <td class="period">第12節<span>17:40–18:25</span></td>
+          <td class="empty">—</td>
+          <td class="course" rowspan="3">週五 伺服器網站建置<small>E206</small></td>
+          <td class="course" rowspan="3">週五 計算機程式<small>E207</small></td>
+        </tr>
+        <tr>
+          <td class="period">第13節<span>18:25–19:10</span></td>
+          <td class="empty">—</td>
+        </tr>
+        <tr>
+          <td class="period">第14節<span>19:15–20:00</span></td>
+          <td class="empty">—</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="note">總覽圖是 115 學年第二學期的資料；查其他學年度或學期，請用上方選項加下方「開啟課表」。</p>
   </section>
 
   <section>

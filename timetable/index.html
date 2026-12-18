@@ -125,6 +125,9 @@
   table.overview td.course { background: #e3f2fd; font-weight: 700; }
   table.overview td.course small { display: block; font-weight: 400; color: #455a6b; }
   table.overview td.empty { color: #b0bec5; }
+  table.overview th.selected { background: #ef6c00; color: #fff; }
+  table.overview td.selected { background: #fff3e0; }
+  .btn-overview { background: #2e7d32; color: #fff; }
 </style>
 </head>
 <body>
@@ -162,66 +165,13 @@
       <button type="button" data-grade="4" aria-pressed="true">4 年級</button>
     </div>
     <div id="summary"></div>
+    <button class="btn btn-overview" id="overviewBtn" type="button" aria-expanded="false">顯示總覽圖</button>
   </section>
 
-  <section id="overview">
-    <h2>下學期總覽圖</h2>
-    <p class="note" style="margin-top:0;">115 學年第二學期，上方 4 年級、2 年級、1 年級，左方節次。只列有課的節次，3 年級未列入。</p>
-    <div class="overview-wrap">
-    <table class="overview">
-      <thead>
-        <tr><th>節次</th><th>4 年級</th><th>2 年級</th><th>1 年級</th></tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td class="period">第4節<span>10:50–11:35</span></td>
-          <td class="empty">—</td><td class="empty">—</td>
-          <td class="course" rowspan="3">週六 高階程式語言<small>D203</small></td>
-        </tr>
-        <tr>
-          <td class="period">第5節<span>11:35–12:20</span></td>
-          <td class="empty">—</td><td class="empty">—</td>
-        </tr>
-        <tr>
-          <td class="period">第6節<span>12:40–13:25</span></td>
-          <td class="empty">—</td><td class="empty">—</td>
-        </tr>
-        <tr>
-          <td class="period">第7節<span>13:25–14:10</span></td>
-          <td class="empty">—</td>
-          <td class="course" rowspan="2">週六 職場英文<small>J603</small></td>
-          <td class="course" rowspan="2">週六 運動與休閒</td>
-        </tr>
-        <tr>
-          <td class="period">第8節<span>14:15–15:00</span></td>
-          <td class="course" rowspan="3">週六 行動通訊實務<small>E207</small></td>
-        </tr>
-        <tr>
-          <td class="period">第9節<span>15:00–15:45</span></td>
-          <td class="course" rowspan="2">週六 邏輯運算思維<small>D203</small></td>
-          <td class="course" rowspan="2">週六 中文閱讀賞析<small>J501</small></td>
-        </tr>
-        <tr>
-          <td class="period">第10節<span>15:50–16:35</span></td>
-        </tr>
-        <tr>
-          <td class="period">第12節<span>17:40–18:25</span></td>
-          <td class="empty">—</td>
-          <td class="course" rowspan="3">週五 伺服器網站建置<small>E206</small></td>
-          <td class="course" rowspan="3">週五 計算機程式<small>E207</small></td>
-        </tr>
-        <tr>
-          <td class="period">第13節<span>18:25–19:10</span></td>
-          <td class="empty">—</td>
-        </tr>
-        <tr>
-          <td class="period">第14節<span>19:15–20:00</span></td>
-          <td class="empty">—</td>
-        </tr>
-      </tbody>
-    </table>
-    </div>
-    <p class="note">總覽圖是 115 學年第二學期的資料；查其他學年度或學期，請用上方選項加下方「開啟課表」。</p>
+  <section id="overview" hidden>
+    <h2 id="overviewTitle">總覽圖</h2>
+    <p class="note" id="overviewNote" style="margin-top:0;"></p>
+    <div class="overview-wrap" id="overviewContent"></div>
   </section>
 
   <section>
@@ -272,6 +222,7 @@
 
   function updateSummary() {
     summaryEl.textContent = '目前選擇：' + yearEl.value + ' 學年 ' + semesterName() + ' ' + grade + ' 年級甲班';
+    if (typeof renderOverview === 'function' && !document.getElementById('overview').hidden) renderOverview();
   }
 
   yearEl.addEventListener('change', updateSummary);
@@ -294,6 +245,128 @@
 
   document.getElementById('openBtn').addEventListener('click', function () {
     window.open(timetableUrl(), '_blank', 'noopener');
+  });
+
+
+  // Overview chart: hidden until the button is pressed; content follows
+  // the selected year / semester / grade.
+  var PERIOD_TIMES = {
+    1: '08:10–08:55', 2: '08:55–09:40', 3: '10:00–10:45', 4: '10:50–11:35',
+    5: '11:35–12:20', 6: '12:40–13:25', 7: '13:25–14:10', 8: '14:15–15:00',
+    9: '15:00–15:45', 10: '15:50–16:35', 11: '16:35–17:20', 12: '17:40–18:25',
+    13: '18:25–19:10', 14: '19:15–20:00'
+  };
+  // course: [day, firstPeriod, lastPeriod, name, room]
+  var OVERVIEW_DATA = {
+    '115-2': {
+      '4': [['週六', 8, 10, '行動通訊實務', 'E207']],
+      '2': [
+        ['週五', 12, 14, '伺服器網站建置', 'E206'],
+        ['週六', 7, 8, '職場英文', 'J603'],
+        ['週六', 9, 10, '邏輯運算思維', 'D203']
+      ],
+      '1': [
+        ['週五', 12, 14, '計算機程式', 'E207'],
+        ['週六', 4, 6, '高階程式語言', 'D203'],
+        ['週六', 7, 8, '運動與休閒', ''],
+        ['週六', 9, 10, '中文閱讀賞析', 'J501']
+      ]
+    },
+    '115-1': {
+      '4': [
+        ['週五', 12, 14, '專題製作(一)', 'F202'],
+        ['週五', 15, 17, '控制系統實習', 'F202'],
+        ['週六', 1, 3, '電力電子學應用與實習', 'IB14'],
+        ['週六', 4, 6, '物聯網', 'E206'],
+        ['週六', 7, 8, '風力發電', 'IB14'],
+        ['週六', 9, 10, '積體電路設計概論', 'IB14']
+      ],
+      '2': [
+        ['週五', 12, 14, '物聯網感測器應用實務', 'E206'],
+        ['週五', 15, 17, '電工學', 'IB14'],
+        ['週六', 1, 2, '實用英文', 'J603'],
+        ['週六', 3, 4, '數位學習', 'D203'],
+        ['週六', 5, 6, '智慧電表實務', 'IB14'],
+        ['週六', 7, 8, '智慧電網概論', 'F102'],
+        ['週六', 9, 10, '智慧電網通訊概論', 'F202']
+      ],
+      '1': [
+        ['週五', 12, 14, '人工智慧概論', 'F102'],
+        ['週五', 15, 17, '再生能源概論', 'F102'],
+        ['週六', 1, 2, '運動與生活', ''],
+        ['週六', 3, 4, '中文溝通表達', 'J603'],
+        ['週六', 5, 6, '光電工程概論', 'J302'],
+        ['週六', 7, 8, '職場倫理', 'F104'],
+        ['週六', 9, 10, '產業論壇', 'F104']
+      ]
+    }
+  };
+  var OVERVIEW_TIME_OVERRIDES = {
+    '115-1': { 1: '08:30–09:15', 2: '09:15–10:00', 15: '20:00–20:45', 16: '20:45–21:30', 17: '21:30–22:15' }
+  };
+  var OVERVIEW_GRADES = ['4', '2', '1'];
+  var overviewSection = document.getElementById('overview');
+  var overviewBtn = document.getElementById('overviewBtn');
+
+  function renderOverview() {
+    var key = yearEl.value + '-' + semesterEl.value;
+    var data = OVERVIEW_DATA[key];
+    document.getElementById('overviewTitle').textContent =
+      yearEl.value + ' 學年' + semesterName() + '總覽圖';
+    var noteEl = document.getElementById('overviewNote');
+    var contentEl = document.getElementById('overviewContent');
+    if (!data) {
+      noteEl.textContent = '上方 4 年級、2 年級、1 年級，左方節次。';
+      contentEl.innerHTML = '<p style="font-size:21px;">這個學年度／學期還沒有總覽資料，' +
+        '請照下方步驟登入後按「開啟課表」直接查。</p>';
+      return;
+    }
+    noteEl.textContent = '上方 4 年級、2 年級、1 年級，左方節次；橘色欄是目前選的 ' +
+      grade + ' 年級。只列有課的節次，3 年級未列入。';
+    var periods = {};
+    OVERVIEW_GRADES.forEach(function (g) {
+      (data[g] || []).forEach(function (c) {
+        for (var i = c[1]; i <= c[2]; i++) periods[i] = true;
+      });
+    });
+    var periodList = Object.keys(periods).map(Number).sort(function (a, b) { return a - b; });
+    var html = '<table class="overview"><thead><tr><th>節次</th>';
+    OVERVIEW_GRADES.forEach(function (g) {
+      html += '<th' + (g === grade ? ' class="selected"' : '') + '>' + g + ' 年級</th>';
+    });
+    html += '</tr></thead><tbody>';
+    periodList.forEach(function (period) {
+      html += '<tr><td class="period">第' + period + '節<span>' +
+        ((OVERVIEW_TIME_OVERRIDES[key] || {})[period] || PERIOD_TIMES[period] || '') + '</span></td>';
+      OVERVIEW_GRADES.forEach(function (g) {
+        var course = (data[g] || []).filter(function (c) {
+          return period >= c[1] && period <= c[2];
+        })[0];
+        var sel = g === grade ? ' selected' : '';
+        if (!course) {
+          html += '<td class="empty' + sel + '">—</td>';
+        } else if (period === course[1]) {
+          var span = course[2] - course[1] + 1;
+          html += '<td class="course' + sel + '" rowspan="' + span + '">' +
+            course[0] + ' ' + course[3] +
+            (course[4] ? '<small>' + course[4] + '</small>' : '') + '</td>';
+        }
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    contentEl.innerHTML = html;
+  }
+
+  overviewBtn.addEventListener('click', function () {
+    var show = overviewSection.hidden;
+    overviewSection.hidden = !show;
+    overviewBtn.textContent = show ? '隱藏總覽圖' : '顯示總覽圖';
+    overviewBtn.setAttribute('aria-expanded', show ? 'true' : 'false');
+    if (show) {
+      renderOverview();
+      overviewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   });
 
   // Bookmarklet: run on the school login page to fill the guest account/password

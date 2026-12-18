@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>黎明電機甲班課表查詢</title>
+<meta name="description" content="黎明技術學院進修部四年制電機工程系甲班課表查詢：選學年度、學期、年級，一鍵開啟課表。">
+<meta property="og:title" content="黎明電機甲班課表查詢">
+<meta property="og:description" content="選學年度、學期、年級，一鍵開啟進四技電機甲班課表。">
+<meta property="og:type" content="website">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    background: #eef3f9;
+    color: #14213d;
+    font-size: 20px;
+    line-height: 1.55;
+  }
+  header {
+    background: #0b2a4a;
+    color: #fff;
+    padding: 26px 20px 22px;
+    text-align: center;
+  }
+  header h1 { margin: 0; font-size: 34px; line-height: 1.3; }
+  header p { margin: 8px 0 0; font-size: 20px; color: #bcd6f2; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
+  section {
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 18px;
+    box-shadow: 0 2px 10px rgba(11, 42, 74, .12);
+  }
+  h2 { margin: 0 0 14px; font-size: 26px; }
+  .step-no {
+    display: inline-block;
+    background: #1565c0;
+    color: #fff;
+    border-radius: 50%;
+    width: 38px; height: 38px;
+    line-height: 38px;
+    text-align: center;
+    margin-right: 8px;
+    font-size: 22px;
+    vertical-align: middle;
+  }
+  label { display: block; font-weight: 700; margin: 14px 0 6px; font-size: 21px; }
+  select {
+    width: 100%;
+    font-size: 24px;
+    padding: 14px;
+    border: 2px solid #1565c0;
+    border-radius: 12px;
+    background: #fff;
+    color: #14213d;
+  }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > div { flex: 1 1 200px; }
+  .btn {
+    display: block;
+    width: 100%;
+    text-align: center;
+    text-decoration: none;
+    font-size: 24px;
+    font-weight: 700;
+    padding: 16px 12px;
+    border-radius: 14px;
+    border: none;
+    cursor: pointer;
+    margin-top: 16px;
+  }
+  .btn-login { background: #ef6c00; color: #fff; }
+  .btn-open { background: #1565c0; color: #fff; font-size: 27px; padding: 20px 12px; }
+  .grades { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  .grades button {
+    flex: 1 1 120px;
+    font-size: 23px;
+    font-weight: 700;
+    padding: 16px 6px;
+    border-radius: 14px;
+    border: 3px solid #1565c0;
+    background: #fff;
+    color: #1565c0;
+    cursor: pointer;
+  }
+  .grades button[aria-pressed="true"] { background: #1565c0; color: #fff; }
+  .guest-box {
+    background: #fff8e1;
+    border: 2px dashed #ef6c00;
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 22px;
+    margin-top: 14px;
+  }
+  .guest-box b { font-size: 26px; letter-spacing: 1px; }
+  .bookmarklet {
+    display: inline-block;
+    background: #2e7d32;
+    color: #fff;
+    font-size: 22px;
+    font-weight: 700;
+    text-decoration: none;
+    padding: 12px 22px;
+    border-radius: 12px;
+    margin-top: 10px;
+  }
+  .note { color: #455a6b; font-size: 18px; }
+  #summary { font-size: 22px; font-weight: 700; text-align: center; margin-top: 14px; }
+  footer { text-align: center; color: #607d8b; font-size: 16px; padding: 0 16px 30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>黎明電機甲班課表查詢</h1>
+  <p>進修部 四年制 電機工程系 甲班</p>
+</header>
+<main>
+  <section>
+    <h2><span class="step-no">1</span>選學年度、學期、年級</h2>
+    <div class="row">
+      <div>
+        <label for="year">學年度</label>
+        <select id="year">
+          <option value="113">113 學年</option>
+          <option value="114">114 學年</option>
+          <option value="115" selected>115 學年</option>
+          <option value="116">116 學年</option>
+          <option value="117">117 學年</option>
+        </select>
+      </div>
+      <div>
+        <label for="semester">學期</label>
+        <select id="semester">
+          <option value="1">第一學期（上）</option>
+          <option value="2" selected>第二學期（下）</option>
+        </select>
+      </div>
+    </div>
+    <label>年級</label>
+    <div class="grades" id="grades">
+      <button type="button" data-grade="1" aria-pressed="false">1 年級</button>
+      <button type="button" data-grade="2" aria-pressed="false">2 年級</button>
+      <button type="button" data-grade="3" aria-pressed="false">3 年級</button>
+      <button type="button" data-grade="4" aria-pressed="true">4 年級</button>
+    </div>
+    <div id="summary"></div>
+  </section>
+
+  <section>
+    <h2><span class="step-no">2</span>先登入學校系統（第一次才需要）</h2>
+    <p>已經登入過、同一個瀏覽器還沒過期的同學，可以跳過這一步，直接按第 3 步。</p>
+    <a class="btn btn-login" href="https://acad187.lit.edu.tw/PHP/index.php" target="_blank" rel="noopener">開啟學校登入頁</a>
+    <div class="guest-box">
+      訪客帳號：<b>guest</b><br>
+      訪客密碼：<b>guest</b><br>
+      <span class="note">驗證碼照登入頁圖片自己填，再按「登入系統」。</span>
+    </div>
+    <p class="note">電腦版小工具：把下面綠色按鈕拖到瀏覽器書籤列，之後在學校登入頁點它，就會自動填好帳號密碼，你只填驗證碼。</p>
+    <a class="bookmarklet" id="bookmarklet" href="#">自動填 guest</a>
+  </section>
+
+  <section>
+    <h2><span class="step-no">3</span>開啟課表</h2>
+    <button class="btn btn-open" id="openBtn" type="button">開啟課表</button>
+    <p class="note">課表會在新分頁開啟。如果被踢回登入頁，表示還沒登入或登入已過期，請先完成第 2 步，再回來按這顆按鈕。</p>
+  </section>
+</main>
+<footer>課表資料來自黎明技術學院課程查詢系統，實際上課時間與教室以學校公告為準。</footer>
+
+<script>
+(function () {
+  var yearEl = document.getElementById('year');
+  var semesterEl = document.getElementById('semester');
+  var summaryEl = document.getElementById('summary');
+  var grade = '4';
+
+  var gradeButtons = document.querySelectorAll('#grades button');
+  gradeButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      grade = btn.getAttribute('data-grade');
+      gradeButtons.forEach(function (b) {
+        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      });
+      updateSummary();
+    });
+  });
+
+  function semesterName() {
+    return semesterEl.value === '1' ? '第一學期' : '第二學期';
+  }
+
+  function updateSummary() {
+    summaryEl.textContent = '目前選擇：' + yearEl.value + ' 學年 ' + semesterName() + ' ' + grade + ' 年級甲班';
+  }
+
+  yearEl.addEventListener('change', updateSummary);
+  semesterEl.addEventListener('change', updateSummary);
+  updateSummary();
+
+  function timetableUrl() {
+    var params = new URLSearchParams({
+      Year: yearEl.value,
+      Semester: semesterEl.value,
+      DayfgID: '3830FB77-7D86-48CE-A1D8-ABA3F45DAD82',
+      ClassTypeID: '001BDDFE-6F2E-468C-9086-9CCFE130C381',
+      UnitID: 'BB02B97F-0859-4B42-8695-8C4967F57ED6',
+      StudyGroupID: '00000000-0000-0000-0000-000000000000',
+      Grade: grade,
+      ClassNo: '甲'
+    });
+    return 'https://acad187.lit.edu.tw/PHP/module/A4%20%20%20%20%20%20%20%20/A4936_CusOutlineRep_1.php?' + params.toString();
+  }
+
+  document.getElementById('openBtn').addEventListener('click', function () {
+    window.open(timetableUrl(), '_blank', 'noopener');
+  });
+
+  // Bookmarklet: run on the school login page to fill the guest account/password
+  // and focus the captcha field. The captcha itself is typed by the user.
+  var bookmarkletCode =
+    "javascript:(function(){" +
+    "var inputs=[].slice.call(document.querySelectorAll('input'));" +
+    "var pw=inputs.filter(function(i){return i.type==='password';})[0];" +
+    "var texts=inputs.filter(function(i){return (i.type==='text'||i.type==='')&&i.offsetParent!==null;});" +
+    "if(!pw||texts.length<1){alert('請在學校登入頁使用這個書籤');return;}" +
+    "texts[0].value='guest';pw.value='guest';" +
+    "['input','change'].forEach(function(ev){" +
+    "texts[0].dispatchEvent(new Event(ev,{bubbles:true}));" +
+    "pw.dispatchEvent(new Event(ev,{bubbles:true}));});" +
+    "if(texts[1]){texts[1].focus();}" +
+    "})();";
+  document.getElementById('bookmarklet').setAttribute('href', bookmarkletCode);
+})();
+</script>
+</body>
+</html>

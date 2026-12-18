@@ -194,7 +194,7 @@
   </section>
 </main>
 <footer>
-  課表資料來自黎明技術學院課程查詢系統，實際上課時間與教室以學校公告為準。
+  課表資料來自黎明技術學院課程查詢系統，目前為暫定，實際上課時間與教室以學校公告為準。
   <div id="views" style="margin-top:8px;font-size:18px;">到訪人次：計算中…</div>
 </footer>
 
@@ -316,13 +316,13 @@
     var noteEl = document.getElementById('overviewNote');
     var contentEl = document.getElementById('overviewContent');
     if (!data) {
-      noteEl.textContent = '上方 4 年級、2 年級、1 年級，左方節次。';
+      noteEl.textContent = '上方 4 年級、2 年級、1 年級，左方節次。總覽圖依你選的學年度／學期／年級顯示；課表目前為暫定，實際以學校公告為準。';
       contentEl.innerHTML = '<p style="font-size:21px;">這個學年度／學期還沒有總覽資料，' +
         '請照下方步驟登入後按「開啟課表」直接查。</p>';
       return;
     }
     noteEl.textContent = '上方 4 年級、2 年級、1 年級，左方節次；橘色欄是目前選的 ' +
-      grade + ' 年級。只列有課的節次，3 年級未列入。';
+      grade + ' 年級。只列有課的節次，3 年級未列入。總覽圖依你選的學年度／學期／年級顯示；課表目前為暫定（2026-12-19 查詢），實際以學校公告為準。';
     var periods = {};
     OVERVIEW_GRADES.forEach(function (g) {
       (data[g] || []).forEach(function (c) {

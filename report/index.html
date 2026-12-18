@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>報告製作中心（公開版）</title>
+<meta name="description" content="填表產生通用 AI 報告製作指令，可貼給任何 AI 製作無浮水印 PPT、PDF、MP4 報告。">
+<style>
+:root{--fs:20px;--bg:#0f172a;--card:#ffffff;--ink:#111827;--muted:#4b5563;--accent:#2563eb;--accent2:#7c3aed;--ok:#047857;--line:#d1d5db}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;font-size:var(--fs);line-height:1.55;color:var(--ink);background:linear-gradient(160deg,#0f172a,#1e3a8a 55%,#6d28d9);min-height:100vh;padding:24px 14px 48px}
+.wrap{max-width:920px;margin:0 auto}
+header{color:#fff;text-align:center;padding:18px 8px 8px}
+h1{font-size:2.2em;margin:0 0 8px;letter-spacing:.02em}
+.sub{font-size:1.05em;opacity:.95;margin:0}
+.card{background:var(--card);border-radius:20px;padding:26px 24px;margin:20px 0;box-shadow:0 14px 36px rgba(0,0,0,.28)}
+h2{font-size:1.35em;margin:0 0 16px}
+label.lab{display:block;font-weight:700;margin:18px 0 8px}
+input[type=text],textarea{width:100%;font:inherit;padding:14px 16px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+input[type=text]:focus,textarea:focus{outline:3px solid #93c5fd;border-color:var(--accent)}
+textarea{resize:vertical}
+.hint{color:var(--muted);font-size:.88em;margin-top:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.styles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.styles{grid-template-columns:1fr}}
+.style{display:block;border:3px solid var(--line);border-radius:16px;padding:16px;cursor:pointer;background:#f9fafb}
+.style input{width:26px;height:26px;vertical-align:-5px;margin-right:8px}
+.style b{font-size:1.08em}
+.style span{display:block;color:var(--muted);font-size:.9em;margin-top:6px}
+.style:has(input:checked){border-color:var(--accent);background:#eff6ff}
+.fmt{display:flex;flex-wrap:wrap;gap:14px}
+.fmt label{border:3px solid var(--line);border-radius:999px;padding:12px 22px;cursor:pointer;font-weight:700;background:#f9fafb}
+.fmt input{width:26px;height:26px;vertical-align:-5px;margin-right:8px}
+.fmt label:has(input:checked){border-color:var(--accent);background:#eff6ff}
+.bigbtn{display:block;width:100%;font:inherit;font-size:1.35em;font-weight:800;color:#fff;background:linear-gradient(90deg,var(--accent),var(--accent2));border:0;border-radius:18px;padding:22px;margin:22px 0 8px;cursor:pointer}
+.bigbtn:active{transform:scale(.99)}
+.btnrow{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+.btn{font:inherit;font-weight:700;padding:14px 22px;border-radius:14px;border:3px solid var(--accent);background:#fff;color:var(--accent);cursor:pointer}
+.btn.solid{background:var(--accent);color:#fff}
+#toast{display:none;background:#ecfdf5;border:3px solid var(--ok);color:#065f46;border-radius:14px;padding:16px;font-weight:700;margin-top:16px}
+#preview{min-height:300px;background:#f9fafb}
+ol.steps{margin:0;padding-left:1.4em}
+ol.steps li{margin:10px 0}
+.hist{border:2px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.hist b{font-size:1.02em}
+.hist small{display:block;color:var(--muted)}
+.fontbar{display:flex;gap:10px;justify-content:center;margin:14px 0 0;flex-wrap:wrap}
+.fontbar button{font:inherit;font-weight:700;padding:10px 20px;border-radius:999px;border:2px solid #fff;background:transparent;color:#fff;cursor:pointer}
+.fontbar button.on{background:#fff;color:#1e3a8a}
+footer{color:#e0e7ff;text-align:center;font-size:.9em;padding:8px}
+.warn{color:#b91c1c;font-weight:700;display:none;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>報告製作中心</h1>
+<p class="sub">填好主題，一鍵複製指令，貼給任何 AI 就能做無浮水印報告</p>
+<div class="fontbar" aria-label="字體大小">
+<button type="button" data-fs="18">標準字</button>
+<button type="button" data-fs="20" class="on">大字</button>
+<button type="button" data-fs="24">特大字</button>
+</div>
+</header>
+
+<section class="card">
+<h2>1. 填寫報告需求</h2>
+<label class="lab" for="topic">報告主題（必填）</label>
+<input type="text" id="topic" placeholder="例如：免費雲端服務比較">
+<div class="warn" id="topicWarn">請先填寫報告主題。</div>
+<div class="grid">
+<div>
+<label class="lab" for="audience">報告對象</label>
+<input type="text" id="audience" placeholder="例如：一般大眾、同事、客戶">
+</div>
+<div>
+<label class="lab" for="duration">時間／頁數</label>
+<input type="text" id="duration" placeholder="例如：5 分鐘、約 8 頁">
+</div>
+</div>
+<label class="lab" for="notes">補充重點</label>
+<textarea id="notes" rows="3" placeholder="想強調的重點、一定要提到的內容（可留空）"></textarea>
+
+<label class="lab">2. 選擇風格</label>
+<div class="styles" id="styles">
+<label class="style"><input type="radio" name="style" value="A 科技霓虹版：深色背景、霓虹光效、科技感圖表"><b>A 科技霓虹版</b><span>深色背景、霓虹光效、科技感</span></label>
+<label class="style"><input type="radio" name="style" value="B 商務電影版：沉穩配色、大畫面、電影感排版"><b>B 商務電影版</b><span>沉穩配色、大畫面、正式感</span></label>
+<label class="style"><input type="radio" name="style" value="C 活潑彩色版：明亮多彩、圓角卡片、輕鬆活潑"><b>C 活潑彩色版</b><span>明亮多彩、輕鬆活潑</span></label>
+<label class="style"><input type="radio" name="style" value="D 大字清晰花俏版：大字高對比、漸層背景、重點卡片逐張出現、動畫圖表、柔和鋼琴背景音樂，花俏但不刺眼" checked><b>D 大字清晰花俏版（預設）</b><span>大字高對比、漸層背景、動畫與柔和音樂</span></label>
+</div>
+
+<label class="lab">3. 輸出格式</label>
+<div class="fmt" id="formats">
+<label><input type="checkbox" value="PPT" checked>PPT</label>
+<label><input type="checkbox" value="PDF" checked>PDF</label>
+<label><input type="checkbox" value="MP4" checked>MP4</label>
+</div>
+<div class="hint">PPT 可編輯並附講稿備註；PDF 為靜態版方便傳閱列印；MP4 把音樂與換頁效果固定，適合分享播放。</div>
+</section>
+
+<section class="card">
+<h2>4. 複製指令，貼給 AI</h2>
+<textarea id="preview" readonly aria-label="產生的指令預覽"></textarea>
+<button class="bigbtn" id="copyBtn" type="button">複製指令</button>
+<div id="toast" role="status"></div>
+<div class="btnrow">
+<button class="btn" id="saveBtn" type="button">儲存這次需求</button>
+<button class="btn" id="clearBtn" type="button">清空重填</button>
+</div>
+</section>
+
+<section class="card">
+<h2>使用方式</h2>
+<ol class="steps">
+<li>在上面填主題，選風格與格式。</li>
+<li>按「複製指令」大按鈕。</li>
+<li>把指令貼給你常用的 AI（ChatGPT、Gemini、Claude、Muse 等都可以），送出即可。</li>
+<li>若那個 AI 不能直接產生檔案，指令裡已要求它改給逐頁標題、內文與講稿，你再自行製作或換一個 AI 試。</li>
+</ol>
+</section>
+
+<section class="card">
+<h2>我的需求歷史</h2>
+<div class="hint">只存在你這台裝置的瀏覽器裡，不會上傳，也不會和其他人共享。</div>
+<div id="history"></div>
+</section>
+
+<footer>公開版工具：本頁只產生指令，不會上傳你的資料，也不會直接產生報告檔案。</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const fields=["topic","audience","duration","notes"];
+function styleVal(){return document.querySelector('input[name=style]:checked').value}
+function fmtVals(){return [...document.querySelectorAll('#formats input:checked')].map(x=>x.value)}
+function build(){
+  const topic=$("topic").value.trim()||"（請填寫主題）";
+  const aud=$("audience").value.trim();
+  const dur=$("duration").value.trim();
+  const notes=$("notes").value.trim();
+  const fmts=fmtVals();
+  let lines=[];
+  lines.push("請幫我製作一份可報告的簡報。");
+  lines.push("主題："+topic);
+  if(aud)lines.push("報告對象："+aud);
+  if(dur)lines.push("時間／頁數："+dur);
+  if(notes)lines.push("補充重點："+notes);
+  lines.push("風格："+styleVal());
+  lines.push("輸出格式："+(fmts.length?fmts.join("、"):"PPT"));
+  lines.push("要求：");
+  lines.push("- 繁體中文，大字高對比，每頁重點不要太擠，適合投影報告");
+  lines.push("- 不加浮水印，也不要放工具標誌");
+  lines.push("- PPT 文字要可編輯，不要做成整頁圖片；每頁附講稿備註，照著念就能報告");
+  lines.push("- 加入適當的圖表或比較表，最後一頁附資料來源");
+  if(fmts.includes("PDF"))lines.push("- PDF 為靜態版，方便傳閱和列印");
+  if(fmts.includes("MP4"))lines.push("- MP4 把背景音樂與換頁動畫固定下來，適合直接播放分享");
+  lines.push("- 資料不確定請標示，不要編造數字或來源");
+  lines.push("- 若你無法直接產生檔案，請改給我逐頁的標題、內文、圖表建議與講稿，讓我可以自行製作");
+  return lines.join("\n");
+}
+function refresh(){$("preview").value=build()}
+fields.forEach(id=>$(id).addEventListener("input",refresh));
+document.querySelectorAll('#styles input,#formats input').forEach(el=>el.addEventListener("change",refresh));
+refresh();
+
+document.querySelectorAll(".fontbar button").forEach(b=>b.addEventListener("click",()=>{
+  document.documentElement.style.setProperty("--fs",b.dataset.fs+"px");
+  document.querySelectorAll(".fontbar button").forEach(x=>x.classList.toggle("on",x===b));
+}));
+
+function toast(msg){const t=$("toast");t.textContent=msg;t.style.display="block";setTimeout(()=>t.style.display="none",6000)}
+$("copyBtn").addEventListener("click",async()=>{
+  if(!$("topic").value.trim()){$("topicWarn").style.display="block";$("topic").focus();return}
+  $("topicWarn").style.display="none";
+  const text=build();
+  try{await navigator.clipboard.writeText(text);toast("已複製指令！貼給你常用的 AI 送出即可。")}
+  catch(e){
+    const ta=$("preview");ta.focus();ta.select();
+    try{document.execCommand("copy");toast("已複製指令！貼給你常用的 AI 送出即可。")}
+    catch(_){toast("自動複製失敗，請長按或全選上方指令文字手動複製。")}
+  }
+});
+
+const KEY="report-center-history-v1";
+function loadHist(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
+function saveHist(h){localStorage.setItem(KEY,JSON.stringify(h))}
+function renderHist(){
+  const h=loadHist(),box=$("history");
+  if(!h.length){box.innerHTML='<p class="hint">尚無紀錄。填好需求後按「儲存這次需求」，之後可一鍵載入再用。</p>';return}
+  box.innerHTML="";
+  h.forEach((item,i)=>{
+    const d=document.createElement("div");d.className="hist";
+    const left=document.createElement("div");
+    const b=document.createElement("b");b.textContent=item.topic;
+    const s=document.createElement("small");s.textContent=item.when+"｜"+item.style.split("：")[0]+"｜"+item.formats.join("、");
+    left.append(b,s);
+    const right=document.createElement("div");right.className="btnrow";right.style.marginTop="0";
+    const load=document.createElement("button");load.className="btn solid";load.textContent="載入";
+    load.addEventListener("click",()=>{
+      $("topic").value=item.topic;$("audience").value=item.audience;$("duration").value=item.duration;$("notes").value=item.notes;
+      document.querySelectorAll('#styles input').forEach(r=>r.checked=(r.value===item.style));
+      document.querySelectorAll('#formats input').forEach(c=>c.checked=item.formats.includes(c.value));
+      refresh();window.scrollTo({top:0,behavior:"smooth"});toast("已載入「"+item.topic+"」，確認後按複製指令即可。");
+    });
+    const del=document.createElement("button");del.className="btn";del.textContent="刪除";
+    del.addEventListener("click",()=>{const hh=loadHist();hh.splice(i,1);saveHist(hh);renderHist()});
+    right.append(load,del);d.append(left,right);box.append(d);
+  });
+}
+$("saveBtn").addEventListener("click",()=>{
+  if(!$("topic").value.trim()){$("topicWarn").style.display="block";$("topic").focus();return}
+  const h=loadHist();
+  h.unshift({topic:$("topic").value.trim(),audience:$("audience").value.trim(),duration:$("duration").value.trim(),notes:$("notes").value.trim(),style:styleVal(),formats:fmtVals(),when:new Date().toLocaleString("zh-TW",{hour12:false})});
+  saveHist(h.slice(0,30));renderHist();toast("已儲存到這台裝置的瀏覽器。");
+});
+$("clearBtn").addEventListener("click",()=>{
+  fields.forEach(id=>$(id).value="");
+  document.querySelectorAll('#styles input')[3].checked=true;
+  document.querySelectorAll('#formats input').forEach(c=>c.checked=true);
+  refresh();$("topic").focus();
+});
+renderHist();
+</script>
+</body>
+</html>

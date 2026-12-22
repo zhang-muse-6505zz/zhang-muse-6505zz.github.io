@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>辦公室出租水電結算</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: "Microsoft JhengHei", "PingFang TC", sans-serif; font-size: 20px;
+         margin: 0; background: #f4f6f8; color: #111; }
+  header { background: #14532d; color: #fff; padding: 16px; }
+  header h1 { margin: 0; font-size: 28px; }
+  header .sub { font-size: 17px; opacity: .9; margin-top: 4px; }
+  main { max-width: 900px; margin: 0 auto; padding: 14px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .tabs button { flex: 1 1 40%; min-height: 60px; font-size: 22px; font-weight: bold;
+    border: 3px solid #14532d; border-radius: 12px; background: #fff; cursor: pointer; }
+  .tabs button.on { background: #14532d; color: #fff; }
+  .card { background: #fff; border: 2px solid #cbd5e1; border-radius: 14px;
+          padding: 16px; margin: 12px 0; }
+  .card h2 { margin: 0 0 10px; font-size: 25px; }
+  .big { font-size: 30px; font-weight: bold; }
+  label { display: block; margin: 12px 0 4px; font-weight: bold; }
+  input, select { width: 100%; min-height: 56px; font-size: 22px; padding: 8px 12px;
+    border: 2px solid #64748b; border-radius: 10px; background: #fff; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > div { flex: 1 1 200px; }
+  button.act { width: 100%; min-height: 64px; font-size: 23px; font-weight: bold;
+    border: 0; border-radius: 12px; background: #166534; color: #fff; cursor: pointer; margin: 10px 0; }
+  button.sub2 { width: 100%; min-height: 58px; font-size: 21px; font-weight: bold;
+    border: 3px solid #166534; border-radius: 12px; background: #fff; color: #14532d;
+    cursor: pointer; margin: 8px 0; }
+  button.danger { background: #b91c1c; }
+  .check { display: flex; align-items: center; gap: 10px; font-size: 21px; margin: 8px 0; }
+  .check input { width: 32px; height: 32px; min-height: 0; }
+  .checks { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+  table { width: 100%; border-collapse: collapse; font-size: 19px; }
+  th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: right; }
+  th { background: #e8f0e9; }
+  td.l, th.l { text-align: left; }
+  .tag { display: inline-block; padding: 3px 12px; border-radius: 999px; font-weight: bold; font-size: 18px; }
+  .tag.done { background: #dcfce7; color: #14532d; }
+  .tag.wait { background: #fef3c7; color: #92400e; }
+  .tag.none { background: #e2e8f0; color: #334155; }
+  .msg { padding: 14px; border-radius: 12px; font-size: 21px; margin: 12px 0; display: none; }
+  .msg.err { background: #fee2e2; color: #7f1d1d; display: block; }
+  .msg.ok { background: #dcfce7; color: #14532d; display: block; }
+  .hint { color: #475569; font-size: 18px; }
+  .formula { color: #334155; font-size: 18px; }
+  details { margin: 10px 0; }
+  summary { font-size: 21px; font-weight: bold; cursor: pointer; padding: 10px 0; }
+  .hidden { display: none !important; }
+  footer { text-align: center; color: #64748b; padding: 20px; font-size: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>辦公室出租水電結算</h1>
+  <div class="sub">手動輸入帳單 · 舊算法預設 · 明細逐期留存</div>
+</header>
+<main>
+  <div id="msg" class="msg"></div>
+
+  <!-- 登入 / 首次設定 -->
+  <section id="authView" class="hidden">
+    <div class="card">
+      <h2 id="authTitle">登入</h2>
+      <p class="hint" id="authHint"></p>
+      <label>帳號</label>
+      <input id="authUser" autocomplete="username">
+      <label>密碼</label>
+      <input id="authPass" type="password" autocomplete="current-password">
+      <div id="authPass2Wrap" class="hidden">
+        <label>再輸入一次密碼</label>
+        <input id="authPass2" type="password" autocomplete="new-password">
+      </div>
+      <button class="act" id="authBtn">登入</button>
+    </div>
+  </section>
+
+  <!-- 主畫面 -->
+  <section id="appView" class="hidden">
+    <nav class="tabs">
+      <button data-tab="status" class="on">① 帳單狀態</button>
+      <button data-tab="settle">② 結算輸入</button>
+      <button data-tab="details">③ 租戶明細</button>
+      <button data-tab="alloc">④ 電表分配</button>
+    </nav>
+
+    <div id="tab-status"></div>
+
+    <div id="tab-settle" class="hidden">
+      <div class="card">
+        <h2>選群組、填帳單</h2>
+        <label>群組</label>
+        <select id="sGroup"></select>
+        <div class="row">
+          <div><label>期間（例：115/12）</label><input id="sPeriod" placeholder="115/12"></div>
+          <div><label>繳費截止日</label><input id="sDue" type="date"></div>
+        </div>
+        <div class="row">
+          <div><label>帳單總度數</label><input id="sTotalUsage" type="number" step="any" inputmode="decimal"></div>
+          <div><label>帳單總金額（元）</label><input id="sTotalAmount" type="number" step="any" inputmode="decimal"></div>
+        </div>
+        <details>
+          <summary>進階：計算方法</summary>
+          <label class="check"><input type="radio" name="algo" value="old" checked>
+            舊算法（預設）：總金額 ÷ 總度數 × 實用度數</label>
+          <label class="check"><input type="radio" name="algo" value="ratio">
+            比例算法：總金額 × 實用度數 ÷ 私表合計度數</label>
+        </details>
+        <button class="sub2" id="saveDraftBtn">先存帳單（待填讀數）</button>
+      </div>
+      <div id="sTenants"></div>
+      <div class="card">
+        <h2>試算結果</h2>
+        <div id="sPreview" class="hint">填好上面數字，這裡會即時試算。</div>
+        <button class="act" id="saveSettleBtn">確認存入結算</button>
+      </div>
+    </div>
+
+    <div id="tab-details" class="hidden">
+      <div class="card">
+        <h2>租戶明細（像 Excel 一列一列）</h2>
+        <label>看哪位租戶</label>
+        <select id="dTenant"></select>
+        <div id="dTable"></div>
+        <button class="sub2" id="exportCsvBtn">匯出 CSV（給會計）</button>
+      </div>
+      <div class="card">
+        <h2>結算紀錄</h2>
+        <div id="dBills"></div>
+      </div>
+    </div>
+
+    <div id="tab-alloc" class="hidden">
+      <div id="allocList"></div>
+      <div class="card">
+        <h2>帳號</h2>
+        <label>目前密碼</label><input id="cpCurrent" type="password">
+        <label>新密碼（至少 8 字元）</label><input id="cpNext" type="password">
+        <button class="sub2" id="changePassBtn">更改密碼</button>
+        <button class="act danger" id="logoutBtn">登出</button>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>資料存在 Cloudflare D1，登入後才看得到 · 免空版分支，與 Apps Script 版並行</footer>
+
+<script>
+const API = location.hostname.endsWith("github.io")
+  ? "https://office-lease.zhang-muse-6505zz.workers.dev" : "";
+const ITEMS = ["電費", "水費", "公共電費", "公共水費", "管理費"];
+let state = null;
+let needsSetup = false;
+
+const $ = id => document.getElementById(id);
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function showMsg(text, ok) {
+  const m = $("msg");
+  m.textContent = text;
+  m.className = "msg " + (ok ? "ok" : "err");
+  m.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+function token() { return localStorage.getItem("ol_token") || ""; }
+async function api(path, opts) {
+  opts = opts || {};
+  opts.headers = { "content-type": "application/json", ...(opts.headers || {}) };
+  if (token()) opts.headers.authorization = "Bearer " + token();
+  const r = await fetch(API + path, opts);
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const e = new Error(data.error || "發生錯誤");
+    e.code = data.code;
+    throw e;
+  }
+  return data;
+}
+function fmt(n) {
+  if (n === null || n === undefined) return "—";
+  return Number(n).toLocaleString("zh-TW", { maximumFractionDigits: 2 });
+}
+
+async function boot() {
+  try {
+    const s = await api("/api/status");
+    needsSetup = s.needsSetup;
+    if (s.authed && !needsSetup) return enterApp();
+    showAuth();
+  } catch (e) { showMsg("連不上伺服器：" + e.message); showAuth(); }
+}
+function showAuth() {
+  $("authView").classList.remove("hidden");
+  $("appView").classList.add("hidden");
+  if (needsSetup) {
+    $("authTitle").textContent = "第一次使用：設定帳號密碼";
+    $("authHint").textContent = "這組帳密之後登入用，請自己保管，不要貼到聊天裡。";
+    $("authPass2Wrap").classList.remove("hidden");
+    $("authBtn").textContent = "設定好，進入系統";
+  } else {
+    $("authTitle").textContent = "登入";
+    $("authHint").textContent = "";
+    $("authPass2Wrap").classList.add("hidden");
+    $("authBtn").textContent = "登入";
+  }
+}
+$("authBtn").onclick = async () => {
+  try {
+    const username = $("authUser").value.trim();
+    const password = $("authPass").value;
+    if (needsSetup && password !== $("authPass2").value) {
+      return showMsg("兩次密碼不一樣，請再檢查");
+    }
+    const r = await api(needsSetup ? "/api/setup" : "/api/login", {
+      method: "POST", body: JSON.stringify({ username, password })
+    });
+    localStorage.setItem("ol_token", r.token);
+    needsSetup = false;
+    enterApp();
+  } catch (e) { showMsg(e.message); }
+};
+async function enterApp() {
+  $("authView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  await reload();
+}
+async function reload() {
+  state = await api("/api/state");
+  renderStatus(); renderSettleForm(); renderDetails(); renderAlloc();
+}
+
+document.querySelectorAll(".tabs button").forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("on"));
+    b.classList.add("on");
+    ["status", "settle", "details", "alloc"].forEach(t =>
+      $("tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+  };
+});
+function goTab(name) {
+  document.querySelector('.tabs button[data-tab="' + name + '"]').click();
+}
+
+/* ---------- ① 狀態 ---------- */
+function renderStatus() {
+  $("tab-status").innerHTML = state.groups.map(g => {
+    const bills = state.bills.filter(b => b.group_id === g.id);
+    const latest = bills[0];
+    const members = state.tenants.filter(t => t.group_id === g.id && t.active)
+      .map(t => esc(t.name)).join("、");
+    let tag, info;
+    if (!latest) { tag = '<span class="tag none">尚無紀錄</span>'; info = ""; }
+    else if (latest.status === "draft") {
+      tag = '<span class="tag wait">待填讀數</span>';
+      info = latest.period + " 帳單已存，總金額 " + fmt(latest.total_amount) + " 元";
+    } else {
+      const sum = state.details.filter(d => d.bill_id === latest.id)
+        .reduce((s, d) => s + d.amount, 0);
+      tag = '<span class="tag done">已結算</span>';
+      info = latest.period + " 已結算，應收合計 " + fmt(sum) + " 元";
+    }
+    return '<div class="card"><h2>' + esc(g.name) + "（" + esc(g.item) + "） " + tag + "</h2>" +
+      '<div class="hint">成員：' + members + "</div>" +
+      '<div class="big" style="font-size:23px;margin:8px 0">' + esc(info) + "</div>" +
+      '<button class="sub2" onclick="startSettle(' + g.id + ')">結算這一組</button></div>';
+  }).join("");
+}
+function startSettle(groupId) {
+  $("sGroup").value = groupId;
+  renderSettleTenants();
+  goTab("settle");
+}
+
+/* ---------- ② 結算 ---------- */
+function currentGroup() {
+  return state.groups.find(g => g.id === Number($("sGroup").value));
+}
+function renderSettleForm() {
+  const keep = $("sGroup").value;
+  $("sGroup").innerHTML = state.groups.map(g =>
+    '<option value="' + g.id + '">' + esc(g.name) + "（" + esc(g.item) + "）</option>").join("");
+  if (keep) $("sGroup").value = keep;
+  renderSettleTenants();
+}
+$("sGroup").onchange = renderSettleTenants;
+["sPeriod", "sTotalUsage", "sTotalAmount"].forEach(id => $(id).oninput = preview);
+document.querySelectorAll('input[name="algo"]').forEach(r => r.onchange = preview);
+
+function renderSettleTenants() {
+  const g = currentGroup();
+  if (!g) return;
+  const tenants = state.tenants.filter(t => t.group_id === g.id && t.active);
+  $("sTenants").innerHTML = tenants.map(t => {
+    const items = JSON.parse(t.items_json || "[]");
+    const extras = items.filter(i => i !== g.item).map(i =>
+      '<div><label>' + esc(i) + '金額（元）</label>' +
+      '<input type="number" step="any" inputmode="decimal" data-extra="' + esc(i) +
+      '" data-tenant="' + t.id + '"></div>').join("");
+    const typeName = { private: "私表", deduction: "扣除戶", full: "全額" }[t.member_type];
+    let fields;
+    if (t.member_type === "full") {
+      fields = '<p class="hint">全額負擔，不用填讀數。</p>';
+    } else if (t.member_type === "deduction") {
+      fields = '<p class="hint">扣除戶：實用度數 = 帳單總度數 − 其他私表合計，不用填讀數。</p>';
+    } else {
+      fields = '<div class="row">' +
+        '<div><label>上期讀數（自動帶）</label><input type="number" step="any" inputmode="decimal" data-prev="' + t.id + '" value="' + (t.last_reading ?? "") + '"></div>' +
+        '<div><label>本期讀數</label><input type="number" step="any" inputmode="decimal" data-curr="' + t.id + '"></div>' +
+        '<div><label>或直接填實用度數</label><input type="number" step="any" inputmode="decimal" data-usage="' + t.id + '"></div>' +
+        '<div><label>或直接填金額（元）</label><input type="number" step="any" inputmode="decimal" data-direct="' + t.id + '"></div>' +
+        "</div>";
+    }
+    return '<div class="card"><h2>' + esc(t.name) + ' <span class="tag none">' + typeName + "</span></h2>" +
+      fields + (extras ? '<div class="row">' + extras + "</div>" : "") + "</div>";
+  }).join("");
+  $("sTenants").querySelectorAll("input").forEach(i => i.oninput = preview);
+  preview();
+}
+function collectEntries() {
+  const g = currentGroup();
+  return state.tenants.filter(t => t.group_id === g.id && t.active).map(t => {
+    const q = sel => document.querySelector(sel);
+    const extras = {};
+    document.querySelectorAll('[data-extra][data-tenant="' + t.id + '"]').forEach(i => {
+      if (i.value !== "") extras[i.dataset.extra] = Number(i.value);
+    });
+    const direct = q('[data-direct="' + t.id + '"]');
+    if (direct && direct.value !== "") extras.__directAmount = Number(direct.value);
+    const prev = q('[data-prev="' + t.id + '"]');
+    const curr = q('[data-curr="' + t.id + '"]');
+    const usage = q('[data-usage="' + t.id + '"]');
+    return {
+      tenantId: t.id,
+      prev: prev && prev.value !== "" ? Number(prev.value) : null,
+      curr: curr && curr.value !== "" ? Number(curr.value) : null,
+      usageDirect: usage && usage.value !== "" ? Number(usage.value) : null,
+      extras
+    };
+  });
+}
+function computePreview() {
+  const g = currentGroup();
+  const totalUsage = Number($("sTotalUsage").value) || null;
+  const totalAmount = Number($("sTotalAmount").value) || null;
+  const algo = document.querySelector('input[name="algo"]:checked').value;
+  const entries = collectEntries();
+  const tenants = state.tenants.filter(t => t.group_id === g.id && t.active);
+  const rows = entries.map(e => {
+    const t = tenants.find(x => x.id === e.tenantId);
+    let usage = e.usageDirect;
+    if (usage === null && e.prev !== null && e.curr !== null) usage = e.curr - e.prev;
+    return { t, usage, extras: e.extras, amount: null, formula: "" };
+  });
+  const privates = rows.filter(r => r.t.member_type === "private");
+  rows.forEach(r => {
+    if (r.t.member_type === "deduction" && totalUsage !== null &&
+        privates.every(p => p.usage !== null)) {
+      r.usage = totalUsage - privates.reduce((s, p) => s + p.usage, 0);
+    }
+  });
+  const sumUsage = rows.reduce((s, r) => s + (r.usage || 0), 0);
+  rows.forEach(r => {
+    if (r.t.member_type === "full" && totalAmount !== null) {
+      r.amount = Math.round(totalAmount); r.formula = "全額負擔";
+    } else if (r.usage === null && r.extras.__directAmount != null) {
+      r.amount = Math.round(r.extras.__directAmount); r.formula = "直接填金額";
+    } else if (r.usage !== null && totalAmount !== null && algo === "old" && totalUsage) {
+      r.amount = Math.round(totalAmount / totalUsage * r.usage);
+      r.formula = fmt(totalAmount) + " ÷ " + fmt(totalUsage) + " × " + fmt(r.usage) + " 度";
+    } else if (r.usage !== null && totalAmount !== null && algo === "ratio" && sumUsage) {
+      r.amount = Math.round(totalAmount * r.usage / sumUsage);
+      r.formula = fmt(totalAmount) + " × " + fmt(r.usage) + " ÷ " + fmt(sumUsage) + " 度（比例）";
+    }
+  });
+  if (algo === "ratio" && totalAmount !== null && rows.every(r => r.amount !== null) && rows.length) {
+    const diff = Math.round(totalAmount) - rows.reduce((s, r) => s + r.amount, 0);
+    if (diff !== 0) {
+      const max = rows.reduce((a, b) => ((b.usage || 0) > (a.usage || 0) ? b : a));
+      max.amount += diff;
+      max.formula += "，差額 " + (diff > 0 ? "+" : "") + diff + " 元由本戶吸收";
+    }
+  }
+  return rows;
+}
+function preview() {
+  if (!state) return;
+  const rows = computePreview();
+  const g = currentGroup();
+  let total = 0, complete = true;
+  const lines = rows.map(r => {
+    const extraSum = Object.entries(r.extras)
+      .filter(([k]) => k !== "__directAmount")
+      .reduce((s, [, v]) => s + Math.round(v), 0);
+    if (r.amount === null) { complete = false; }
+    else total += r.amount + extraSum;
+    return "<tr><td class='l'>" + esc(r.t.name) + "</td><td>" + fmt(r.usage) + "</td><td>" +
+      (r.amount === null ? "待填" : fmt(r.amount + extraSum) + " 元") +
+      "</td><td class='l formula'>" + esc(r.formula) +
+      (extraSum ? "＋其他項目 " + fmt(extraSum) + " 元" : "") + "</td></tr>";
+  }).join("");
+  $("sPreview").innerHTML =
+    "<table><tr><th class='l'>租戶</th><th>實用度數</th><th>" + esc(g.item) + "金額</th><th class='l'>公式</th></tr>" +
+    lines + "</table>" +
+    '<p class="big" style="font-size:24px">應收合計：' + (complete ? fmt(total) + " 元" : "還沒填完") + "</p>";
+}
+async function saveBill(status, overwrite) {
+  const g = currentGroup();
+  const body = {
+    groupId: g.id,
+    period: $("sPeriod").value.trim(),
+    dueDate: $("sDue").value || null,
+    totalUsage: $("sTotalUsage").value === "" ? null : Number($("sTotalUsage").value),
+    totalAmount: $("sTotalAmount").value === "" ? null : Number($("sTotalAmount").value),
+    algorithm: document.querySelector('input[name="algo"]:checked').value,
+    status, overwrite: !!overwrite,
+    entries: collectEntries()
+  };
+  try {
+    await api("/api/bills", { method: "POST", body: JSON.stringify(body) });
+    showMsg(status === "draft" ? "帳單已存，狀態：待填讀數" :
+      "結算完成，" + g.name + " " + body.period + " 已存入明細", true);
+    await reload();
+    if (status === "settled") goTab("details");
+  } catch (e) {
+    if (e.code === "duplicate" &&
+        confirm(e.message + "。要覆蓋舊結算嗎？舊明細會被換掉。")) {
+      return saveBill(status, true);
+    }
+    showMsg(e.message);
+  }
+}
+$("saveDraftBtn").onclick = () => saveBill("draft");
+$("saveSettleBtn").onclick = () => {
+  if (confirm("確認存入結算？存入後本期讀數會變成下期上期。")) saveBill("settled");
+};
+
+/* ---------- ③ 明細 ---------- */
+function renderDetails() {
+  const names = [...new Set(state.details.map(d => d.tenant_name))];
+  const keep = $("dTenant").value;
+  $("dTenant").innerHTML = '<option value="">全部租戶</option>' +
+    names.map(n => '<option value="' + esc(n) + '">' + esc(n) + "</option>").join("");
+  if (keep) $("dTenant").value = keep;
+  renderDetailTable();
+  $("dBills").innerHTML = state.bills.map(b => {
+    const g = state.groups.find(x => x.id === b.group_id);
+    const sum = state.details.filter(d => d.bill_id === b.id)
+      .reduce((s, d) => s + d.amount, 0);
+    return '<div style="border-bottom:1px solid #cbd5e1;padding:10px 0">' +
+      "<b>" + esc(b.period) + "</b> " + esc(g ? g.name : "") + "（" + esc(g ? g.item : "") + "） " +
+      (b.status === "settled" ? '<span class="tag done">已結算</span>' : '<span class="tag wait">待填讀數</span>') +
+      "<br>帳單總金額 " + fmt(b.total_amount) + " 元，應收合計 " + fmt(sum) + " 元" +
+      (b.due_date ? "，截止 " + esc(b.due_date) : "") +
+      ' <button class="sub2" style="width:auto;min-height:48px;padding:0 18px" onclick="deleteBill(' +
+      b.id + ')">刪除這筆</button></div>';
+  }).join("") || '<p class="hint">尚無紀錄</p>';
+}
+function renderDetailTable() {
+  const name = $("dTenant").value;
+  const rows = state.details.filter(d => !name || d.tenant_name === name);
+  const byPeriod = {};
+  rows.forEach(d => {
+    const k = d.period + "|" + d.tenant_name;
+    byPeriod[k] = (byPeriod[k] || 0) + d.amount;
+  });
+  $("dTable").innerHTML =
+    "<table><tr><th class='l'>期間</th><th class='l'>租戶</th><th class='l'>項目</th>" +
+    "<th>上期</th><th>本期</th><th>實用度數</th><th>金額</th><th class='l'>公式</th></tr>" +
+    rows.map(d => "<tr><td class='l'>" + esc(d.period) + "</td><td class='l'>" + esc(d.tenant_name) +
+      "</td><td class='l'>" + esc(d.item) + "</td><td>" + fmt(d.prev_reading) + "</td><td>" +
+      fmt(d.curr_reading) + "</td><td>" + fmt(d.usage) + "</td><td><b>" + fmt(d.amount) +
+      "</b></td><td class='l formula'>" + esc(d.formula || "") + "</td></tr>").join("") +
+    "</table>" +
+    '<p class="hint">同租戶同期間合計：' +
+    Object.entries(byPeriod).map(([k, v]) => esc(k.replace("|", " ")) + " 共 " + fmt(v) + " 元").join("；") +
+    "</p>";
+}
+$("dTenant").onchange = renderDetailTable;
+async function deleteBill(id) {
+  if (!confirm("刪除這筆結算紀錄？明細也會一起刪掉。")) return;
+  try {
+    await api("/api/bills/" + id, { method: "DELETE" });
+    showMsg("已刪除", true);
+    await reload();
+  } catch (e) { showMsg(e.message); }
+}
+$("exportCsvBtn").onclick = () => {
+  const name = $("dTenant").value;
+  const rows = state.details.filter(d => !name || d.tenant_name === name);
+  const head = ["期間", "租戶", "項目", "上期讀數", "本期讀數", "實用度數", "單價", "金額", "公式"];
+  const csv = "﻿" + [head.join(",")].concat(rows.map(d =>
+    [d.period, d.tenant_name, d.item, d.prev_reading ?? "", d.curr_reading ?? "",
+     d.usage ?? "", d.unit_price ?? "", d.amount, '"' + String(d.formula || "").replace(/"/g, '""') + '"']
+      .join(","))).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = "辦公室出租水電明細.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+/* ---------- ④ 分配 ---------- */
+function renderAlloc() {
+  $("allocList").innerHTML = state.groups.map(g => {
+    const tenants = state.tenants.filter(t => t.group_id === g.id);
+    return '<div class="card"><h2>' + esc(g.name) + "（" + esc(g.item) + "）</h2>" +
+      tenants.map(t => {
+        const items = JSON.parse(t.items_json || "[]");
+        return '<details><summary>' + esc(t.name) +
+          (t.active ? "" : "（停用）") + "</summary>" +
+          '<label>名稱</label><input id="tName' + t.id + '" value="' + esc(t.name) + '">' +
+          '<label>型態</label><select id="tType' + t.id + '">' +
+          ["private|私表", "deduction|扣除戶", "full|全額"].map(o => {
+            const [v, label] = o.split("|");
+            return '<option value="' + v + '"' + (t.member_type === v ? " selected" : "") + ">" + label + "</option>";
+          }).join("") + "</select>" +
+          '<label>收費項目（勾哪項，結算畫面只出現哪項）</label><div class="checks">' +
+          ITEMS.map(i => '<label class="check"><input type="checkbox" data-item="' + t.id +
+            '" value="' + i + '"' + (items.includes(i) ? " checked" : "") + ">" + i + "</label>").join("") +
+          "</div>" +
+          '<label>上期讀數（下次結算自動帶出）</label>' +
+          '<input type="number" step="any" id="tLast' + t.id + '" value="' + (t.last_reading ?? "") + '">' +
+          '<label class="check"><input type="checkbox" id="tActive' + t.id + '"' +
+          (t.active ? " checked" : "") + ">啟用（退租就取消勾選，歷史明細保留）</label>" +
+          '<button class="sub2" onclick="saveTenant(' + t.id + ')">儲存 ' + esc(t.name) + "</button>" +
+          "</details>";
+      }).join("") +
+      '<div class="row"><div><label>新增租戶到這一組</label>' +
+      '<input id="newTenant' + g.id + '" placeholder="租戶名稱"></div></div>' +
+      '<button class="sub2" onclick="addTenant(' + g.id + ')">新增租戶</button></div>';
+  }).join("");
+}
+async function saveTenant(id) {
+  const items = [...document.querySelectorAll('[data-item="' + id + '"]:checked')]
+    .map(i => i.value);
+  try {
+    await api("/api/tenants/" + id, {
+      method: "PUT",
+      body: JSON.stringify({
+        name: $("tName" + id).value,
+        memberType: $("tType" + id).value,
+        active: $("tActive" + id).checked,
+        items,
+        lastReading: $("tLast" + id).value === "" ? null : Number($("tLast" + id).value)
+      })
+    });
+    showMsg("已儲存", true);
+    await reload();
+  } catch (e) { showMsg(e.message); }
+}
+async function addTenant(groupId) {
+  try {
+    await api("/api/tenants", {
+      method: "POST",
+      body: JSON.stringify({ groupId, name: $("newTenant" + groupId).value })
+    });
+    showMsg("租戶已新增", true);
+    await reload();
+  } catch (e) { showMsg(e.message); }
+}
+$("changePassBtn").onclick = async () => {
+  try {
+    await api("/api/change-password", {
+      method: "POST",
+      body: JSON.stringify({ current: $("cpCurrent").value, next: $("cpNext").value })
+    });
+    showMsg("密碼已更改", true);
+    $("cpCurrent").value = ""; $("cpNext").value = "";
+  } catch (e) { showMsg(e.message); }
+};
+$("logoutBtn").onclick = async () => {
+  try { await api("/api/logout", { method: "POST", body: "{}" }); } catch (e) {}
+  localStorage.removeItem("ol_token");
+  location.reload();
+};
+
+boot();
+</script>
+</body>
+</html>
